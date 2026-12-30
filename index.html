@@ -1,45 +1,38 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
+<html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>saabzi.pk - Delivery</title>
-<style>
-  body{font-family:system-ui, sans-serif; background:#f6f6f6; margin:0; padding:20px;}
-  .card{background:#fff; padding:20px; border-radius:12px; max-width:500px; margin:auto; box-shadow:0 2px 8px rgba(0,0,0,.1);}
-  input,button{width:100%; padding:12px; margin:8px 0; border:1px solid #ddd; border-radius:8px; font-size:16px;}
-  button{background:#16a34a; color:#fff; border:none; cursor:pointer;}
-  button:active{opacity:.9;}
-  h1{color:#16a34a; margin:0 0 10px;}
-</style>
-</head>
-<body>
-<div class="card">
-  <h1>saabzi.pk</h1>
-  <p>Fast delivery across Pakistan</p>
-  <input id="pickup" placeholder="Pickup address">
-  <input id="dropoff" placeholder="Dropoff address">
-  <input id="item" placeholder="What are we delivering?">
-  <input id="price" type="number" value="200" placeholder="Price (PKR)">
-  <button onclick="placeOrder()">Place Order</button>
-  <p id="msg"></p>
-</div>
-
+<title>Saabzi.pk - Wholesale Market</title>
+<style>body{font-family:system-ui,sans-serif;background:#f6f6f6;margin:0;padding:16px}.card{background:#fff;padding:16px;border-radius:12px;max-width:640px;margin:12px auto;box-shadow:0 2px 8px rgba(0,0,0,.1)}input,select,button{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:8px;font-size:16px;box-sizing:border-box}button{background:#16a34a;color:#fff;border:none;cursor:pointer}h1{color:#16a34a;margin:0}.row{display:flex;justify-content:space-between;gap:8px;align-items:center}.qty{width:90px}</style>
+</head><body>
+<div class="card"><h1>Saabzi.pk</h1>
+<p>Pakistan online local wholesale fruit, vegetable and grocery market.<br>
+Pilot area: Johar Town, Lahore (max 4 km). Cash on Delivery.</p>
+<div id="products">Loading wholesale prices...</div></div>
+<div class="card"><h2>Place wholesale order</h2>
+<input id="name" placeholder="Your name"><input id="phone" placeholder="Phone">
+<input id="address" placeholder="Delivery address">
+<label>Distance from market</label>
+<select id="km"><option value="1.5">0-2 km (delivery Rs 99)</option>
+<option value="2.5">2-3 km (delivery Rs 129)</option>
+<option value="3.5">3-4 km (delivery Rs 159)</option></select>
+<p id="total"></p><button onclick="placeOrder()">Place Order (COD)</button><p id="msg"></p></div>
 <script>
-async function placeOrder(){
-  const data = {
-    pickup: document.getElementById('pickup').value,
-    dropoff: document.getElementById('dropoff').value,
-    item: document.getElementById('item').value,
-    price: document.getElementById('price').value
-  };
-  const res = await fetch('api/order.php', {
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body: JSON.stringify(data)
-  });
-  document.getElementById('msg').innerText = res.ok ? 'Order placed! We’ll contact you.' : 'Error placing order';
-}
-</script>
-</body>
-</html>
+let products=[];
+function esc(s){const d=document.createElement('div');d.textContent=String(s);return d.innerHTML;}
+async function load(){const r=await fetch('api/products.php');products=await r.json();
+document.getElementById('products').innerHTML=products.map(p=>
+`<div class="row"><span><b>${esc(p.name)}</b> (${esc(p.category)})<br>Rs ${p.price_pkr} / ${esc(p.unit)}, minimum ${p.min_qty} ${esc(p.unit)}</span>
+<input class="qty" type="number" min="0" value="0" id="q${p.id}" onchange="calc()"></div>`).join('');calc();}
+function cart(){return products.map(p=>({p,qty:+document.getElementById('q'+p.id).value||0})).filter(x=>x.qty>0);}
+function calc(){const sub=cart().reduce((s,x)=>s+x.qty*x.p.price_pkr,0);
+const km=+document.getElementById('km').value;const del=km<=2?99:km<=3?129:159;
+const svc=Math.max(20,Math.min(75,Math.round(sub*0.04)));
+document.getElementById('total').textContent=sub?`Subtotal Rs ${sub} + delivery Rs ${del} + service Rs ${svc} = Total Rs ${sub+del+svc} (COD)`:'Select quantities above.';}
+document.getElementById('km').onchange=calc;
+async function placeOrder(){const items=cart().map(x=>({product_id:x.p.id,quantity:x.qty}));
+const body={customer_name:nameEl.value,customer_phone:phone.value,delivery_address:address.value,distance_km:+kmEl.value,items};
+const r=await fetch('api/order.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+const j=await r.json();document.getElementById('msg').textContent=r.ok?`Order #${j.order_id} placed. Total Rs ${j.total_pkr} cash on delivery.`:(j.error||'Error placing order');}
+const nameEl=document.getElementById('name'),phone=document.getElementById('phone'),address=document.getElementById('address'),kmEl=document.getElementById('km');
+load();
+</script></body></html>
