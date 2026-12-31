@@ -20,11 +20,11 @@ async function load(){
   const orders = await res.json();
   document.getElementById('list').innerHTML = orders.map(o=>`
     <div class="card">
-      <p><b>Pickup:</b> ${o.pickup_address}</p>
-      <p><b>Dropoff:</b> ${o.dropoff_address}</p>
-      <p><b>Item:</b> ${o.item_description}</p>
-      <p><b>Status:</b> ${o.status}</p>
-      <p><b>Price:</b> PKR ${o.price_pkr}</p>
+      <p><b>Pickup:</b> ${escapeHtml(o.pickup_address)}</p>
+      <p><b>Dropoff:</b> ${escapeHtml(o.dropoff_address)}</p>
+      <p><b>Item:</b> ${escapeHtml(o.item_description)}</p>
+      <p><b>Status:</b> ${escapeHtml(o.status)}</p>
+      <p><b>Price:</b> PKR ${escapeHtml(o.price_pkr)}</p>
       <button onclick="update(${o.id},'picked_up')">Picked Up</button>
       <button onclick="update(${o.id},'delivered')">Delivered</button>
     </div>
